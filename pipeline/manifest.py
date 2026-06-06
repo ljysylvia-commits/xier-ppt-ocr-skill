@@ -6,11 +6,12 @@ from datetime import datetime
 from . import config
 
 
-def _rel(path):
+def _rel(path, base=None):
     if not path:
         return ""
+    base = base or config.ROOT
     try:
-        return os.path.relpath(path, config.ROOT)
+        return os.path.relpath(path, base)
     except ValueError:
         return str(path)
 
@@ -30,9 +31,14 @@ def build_manifest(
     watermark_keywords=None,
     source_images=None,
     processed_images=None,
+    output_dir=None,
+    path_base_dir=None,
 ):
     source_images = source_images or []
     processed_images = processed_images or []
+    output_dir = output_dir or config.OUTPUTS_DIR
+    path_base_dir = path_base_dir or config.ROOT
+    path_base = "manifest_dir" if os.path.abspath(path_base_dir) == os.path.abspath(output_dir) else "skill_root"
     failed_pages = [
         {
             "page": int(r.get("index", 0)) + 1,
@@ -47,14 +53,17 @@ def build_manifest(
         "group": group,
         "input_type": "ppt_photos",
         "run_mode": run_mode,
+        "path_base": path_base,
+        "input_dir": _rel(config.UPLOADS_DIR, path_base_dir),
+        "output_dir": _rel(output_dir, path_base_dir),
         "page_count": len(records),
         "outputs": {
-            "pdf": _rel(os.path.join(config.OUTPUTS_DIR, pdf_name)) if pdf_name else "",
-            "markdown": _rel(os.path.join(config.OUTPUTS_DIR, markdown_name)),
-            "json": _rel(os.path.join(config.OUTPUTS_DIR, json_name)),
+            "pdf": _rel(os.path.join(output_dir, pdf_name), path_base_dir) if pdf_name else "",
+            "markdown": _rel(os.path.join(output_dir, markdown_name), path_base_dir),
+            "json": _rel(os.path.join(output_dir, json_name), path_base_dir),
         },
-        "source_images": [_rel(p) for p in source_images],
-        "processed_images": [_rel(p) for p in processed_images],
+        "source_images": [_rel(p, path_base_dir) for p in source_images],
+        "processed_images": [_rel(p, path_base_dir) for p in processed_images],
         "watermark_keywords": watermark_keywords or [],
         "failed_pages": failed_pages,
         "generated_at": datetime.now().isoformat(timespec="seconds"),

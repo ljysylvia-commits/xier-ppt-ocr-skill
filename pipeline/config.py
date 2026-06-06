@@ -51,16 +51,78 @@ def _load_skill_config():
 
 _SKILL_CFG = _load_skill_config()
 
-UPLOADS_DIR = os.path.join(ROOT, "uploads")
-OUTPUTS_DIR = os.path.join(ROOT, "outputs")
-TMP_DIR = os.path.join(ROOT, "tmp")
+DEFAULT_UPLOADS_DIR = os.path.join(ROOT, "uploads")
+DEFAULT_OUTPUTS_DIR = os.path.join(ROOT, "outputs")
+DEFAULT_TMP_DIR = os.path.join(ROOT, "tmp")
+DEFAULT_EXTERNAL_OUTPUT_DIR_NAME = "ppt-ocr-output"
+DEFAULT_EXTERNAL_TMP_DIR_NAME = "_tmp"
+
+UPLOADS_DIR = DEFAULT_UPLOADS_DIR
+OUTPUTS_DIR = DEFAULT_OUTPUTS_DIR
+TMP_DIR = DEFAULT_TMP_DIR
 
 # 中间产物目录
 PROCESSED_DIR = os.path.join(TMP_DIR, "processed")   # 预处理后的图片
 OCR_CACHE_DIR = os.path.join(TMP_DIR, "ocr_cache")   # 每页 OCR 结果缓存(JSON)
+MANIFEST_PATH_BASE_DIR = ROOT
 
 # 支持的图片扩展名
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif"}
+
+
+def _expand_path(path):
+    if not path:
+        return ""
+    return os.path.abspath(os.path.expanduser(path))
+
+
+def configure_runtime_paths(input_dir=None, output_dir=None, work_dir=None):
+    """按本次运行参数切换输入、输出和中间产物目录。
+
+    不传 input/output/work 参数时保持旧合同：读取 Skill 根目录 uploads/，
+    输出到 outputs/，中间产物写入 tmp/。
+    """
+    global UPLOADS_DIR, OUTPUTS_DIR, TMP_DIR, PROCESSED_DIR, OCR_CACHE_DIR, MANIFEST_PATH_BASE_DIR
+
+    input_abs = _expand_path(input_dir) if input_dir else DEFAULT_UPLOADS_DIR
+    output_abs = _expand_path(output_dir) if output_dir else (
+        os.path.join(input_abs, DEFAULT_EXTERNAL_OUTPUT_DIR_NAME)
+        if input_dir else DEFAULT_OUTPUTS_DIR
+    )
+    if work_dir:
+        work_abs = _expand_path(work_dir)
+    elif input_dir or output_dir:
+        work_abs = os.path.join(output_abs, DEFAULT_EXTERNAL_TMP_DIR_NAME)
+    else:
+        work_abs = DEFAULT_TMP_DIR
+
+    UPLOADS_DIR = input_abs
+    OUTPUTS_DIR = output_abs
+    TMP_DIR = work_abs
+    PROCESSED_DIR = os.path.join(TMP_DIR, "processed")
+    OCR_CACHE_DIR = os.path.join(TMP_DIR, "ocr_cache")
+    MANIFEST_PATH_BASE_DIR = OUTPUTS_DIR if (input_dir or output_dir or work_dir) else ROOT
+    return {
+        "input_dir": UPLOADS_DIR,
+        "output_dir": OUTPUTS_DIR,
+        "work_dir": TMP_DIR,
+        "processed_dir": PROCESSED_DIR,
+        "ocr_cache_dir": OCR_CACHE_DIR,
+        "manifest_path_base_dir": MANIFEST_PATH_BASE_DIR,
+    }
+
+
+def relpath(path, base):
+    if not path:
+        return ""
+    try:
+        return os.path.relpath(path, base)
+    except ValueError:
+        return str(path)
+
+
+def relpath_from_output(path):
+    return relpath(path, OUTPUTS_DIR)
 
 # ---- AI Gateway ----
 GATEWAY_BASE = os.environ.get("AI_GATEWAY_BASE_URL", "").rstrip("/")

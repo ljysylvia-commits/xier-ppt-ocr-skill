@@ -78,9 +78,11 @@ def main(argv=None):
     parser._positionals.title = "位置参数"
     parser._optionals.title = "选项"
     parser.add_argument("-h", "--help", action="help", help="显示帮助并退出")
+    parser.add_argument("--output-dir", help="要校验的输出目录；不传时使用 Skill 根目录 outputs/")
     parser.add_argument("paths", nargs="*", help="要校验的 JSON 产物")
     args = parser.parse_args(argv)
-    paths = args.paths or sorted(glob.glob(os.path.join(OUTPUTS_DIR, "*.json")))
+    output_dir = args.output_dir or OUTPUTS_DIR
+    paths = args.paths or sorted(glob.glob(os.path.join(output_dir, "*.json")))
     paths = [p for p in paths if _is_deck_json(p)]
     if not paths:
         print("未找到幻灯片 JSON 产物。", file=sys.stderr)

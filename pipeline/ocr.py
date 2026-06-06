@@ -88,7 +88,7 @@ def ocr_page(group: str, idx: int, img_path: str, src_name: str,
                 if "source_file" not in cached:
                     cached["source_file"] = src_name
                 cached.setdefault("page_id", f"{group}-{idx + 1:04d}")
-                cached.setdefault("processed_image_path", os.path.relpath(img_path, config.ROOT))
+                cached.setdefault("processed_image_path", config.relpath_from_output(img_path))
                 return cached
         except Exception:
             pass
@@ -97,7 +97,7 @@ def ocr_page(group: str, idx: int, img_path: str, src_name: str,
     rec["index"] = idx
     rec["source_file"] = src_name
     rec["page_id"] = f"{group}-{idx + 1:04d}"
-    rec["processed_image_path"] = os.path.relpath(img_path, config.ROOT)
+    rec["processed_image_path"] = config.relpath_from_output(img_path)
     rec.setdefault("title", "")
     rec.setdefault("slide_type", "其它")
     rec.setdefault("summary", "")

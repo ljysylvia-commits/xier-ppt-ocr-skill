@@ -1,8 +1,8 @@
 """分组发现 + 排序。
 
 分组规则(自动判断):
-  - 若 uploads/ 下存在含图片的子文件夹 -> 每个子文件夹为一个会议组;
-  - 否则 uploads/ 根目录下的图片整体作为一个组 "all"。
+  - 若输入目录下存在含图片的子文件夹 -> 每个子文件夹为一个会议组;
+  - 否则输入目录根目录下的图片整体作为一个组。
 
 排序规则: 优先 EXIF 拍摄时间(DateTimeOriginal)，缺失则用文件 mtime，
           同时间则用文件名自然排序兜底。
@@ -63,9 +63,27 @@ def sort_images(paths):
     return sorted(paths, key=key)
 
 
-def discover_groups():
+def _ignored_dir_names():
+    return {
+        config.DEFAULT_EXTERNAL_OUTPUT_DIR_NAME,
+        config.DEFAULT_EXTERNAL_TMP_DIR_NAME,
+        os.path.basename(config.OUTPUTS_DIR),
+        os.path.basename(config.TMP_DIR),
+        "__pycache__",
+    }
+
+
+def _default_root_group_name(input_dir, root_group_name=None):
+    if root_group_name:
+        return _safe_name(root_group_name)
+    if os.path.abspath(input_dir) == os.path.abspath(config.DEFAULT_UPLOADS_DIR):
+        return "all"
+    return _safe_name(os.path.basename(os.path.abspath(input_dir))) or "all"
+
+
+def discover_groups(input_dir=None, root_group_name=None):
     """返回 [(group_name, [sorted_image_paths...]), ...]。"""
-    uploads = config.UPLOADS_DIR
+    uploads = os.path.abspath(input_dir or config.UPLOADS_DIR)
     groups = []
     if not os.path.isdir(uploads):
         return groups
@@ -76,6 +94,8 @@ def discover_groups():
     for entry in sorted(os.listdir(uploads)):
         full = os.path.join(uploads, entry)
         if os.path.isdir(full):
+            if entry in _ignored_dir_names() or entry.startswith("."):
+                continue
             imgs = [os.path.join(full, f) for f in os.listdir(full) if _is_image(f)]
             if imgs:
                 subdir_groups.append((entry, imgs))
@@ -85,11 +105,15 @@ def discover_groups():
     if subdir_groups:
         for name, imgs in subdir_groups:
             groups.append((_safe_name(name), sort_images(imgs)))
-        # 根目录若同时也有散图，单独归入 "_root" 组
+        # 根目录若同时也有散图，单独归入 root group
         if root_images:
-            groups.append(("_root", sort_images(root_images)))
+            if os.path.abspath(uploads) == os.path.abspath(config.DEFAULT_UPLOADS_DIR):
+                root_name = "_root"
+            else:
+                root_name = _default_root_group_name(uploads, root_group_name)
+            groups.append((root_name, sort_images(root_images)))
     elif root_images:
-        groups.append(("all", sort_images(root_images)))
+        groups.append((_default_root_group_name(uploads, root_group_name), sort_images(root_images)))
 
     return groups
 
