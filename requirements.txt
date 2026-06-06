@@ -1,0 +1,13 @@
+# 会议 PPT 翻拍照片批量处理流水线 - Python 依赖
+# 验证环境：Python 3.11
+# 安装：pip install -r requirements.txt
+
+opencv-python>=4.8      # 图像预处理（透视校正/增强/缩放），import cv2
+numpy>=1.24             # cv2 依赖的数值计算
+Pillow>=10.0            # EXIF 摆正、读图、格式转换，import PIL
+img2pdf>=0.5            # 有序图片保真合成 PDF
+certifi>=2024.0.0       # HTTPS CA bundle，避免 Python 默认 trust store 缺失导致 API 证书校验失败
+
+# 仅标准库即可的部分（无需安装）：argparse / json / urllib / concurrent.futures / base64
+# 注：OCR 通过 urllib 直接调用 AI Gateway HTTP 接口，无需安装任何 SDK。
+pillow-heif>=0.10.0

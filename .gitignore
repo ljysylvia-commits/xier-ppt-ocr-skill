@@ -1,0 +1,19 @@
+# Runtime inputs and outputs
+uploads/
+outputs/
+tmp/
+
+# Local runtime configuration
+.skill_config.json
+.env
+.env.*
+
+# Python/cache noise
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# macOS/editor noise
+.DS_Store
+.vscode/
+.idea/
